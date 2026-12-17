@@ -1,0 +1,2977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>25,000 Times I Love You, Gunnu</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.169.0",
+        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-void: #050205;
+      --bg-velvet: #14040c;
+      --rose-gold: #f4b8b0;
+      --rose-gold-bright: #ffe2dc;
+      --gold-warm: #f7d08a;
+      --crimson-glow: #c9184a;
+      --glass-bg: rgba(18, 6, 13, 0.54);
+      --glass-border: rgba(244, 184, 176, 0.24);
+      --glass-highlight: rgba(255, 217, 210, 0.09);
+      --text-primary: #fdf4f3;
+      --text-muted: rgba(253, 244, 243, 0.72);
+      --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, var(--bg-velvet) 0%, var(--bg-void) 74%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    /* 3D WebGL Canvas */
+    #webgl-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #webgl-container.visible {
+      opacity: 1;
+    }
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+
+    /* Subtle stardust pointer trail overlay */
+    #trail-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(5, 2, 5, 0.62) 100%);
+    }
+
+    /* =========================================================
+       1. ENTRY SCREEN ("HEART NAKHRE" + HOLD UNLOCK)
+       ========================================================= */
+    #entry-screen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(48px, calc(env(safe-area-inset-top) + 34px)) 20px max(48px, calc(env(safe-area-inset-bottom) + 34px));
+      background: radial-gradient(circle at 50% 48%, #18050f 0%, #050205 70%);
+      transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #entry-screen.fading {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #entry-fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 51;
+      pointer-events: none;
+    }
+
+    .entry-ambient-glow {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(76vw, 390px);
+      height: min(76vw, 390px);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(244, 184, 176, 0.16) 0%, rgba(201, 24, 74, 0.09) 46%, transparent 72%);
+      filter: blur(30px);
+      animation: ambientPulse 2.1s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes ambientPulse {
+      0%, 100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0.7; }
+      18% { transform: translate(-50%, -50%) scale(1.09); opacity: 1; }
+      32% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.82; }
+      46% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.95; }
+    }
+
+    .entry-title {
+      position: relative;
+      z-index: 52;
+      font-family: var(--font-serif);
+      font-size: clamp(2.15rem, 6vw, 3.5rem);
+      font-weight: 500;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      text-align: center;
+      background: linear-gradient(120deg, #ffd9d2 0%, #f7d08a 45%, #f4a59d 75%, #ffe5df 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(244, 184, 176, 0.35));
+      animation: titleShimmer 6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes titleShimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    .entry-stage-center {
+      position: relative;
+      z-index: 55;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 164px;
+      height: 164px;
+    }
+
+    .heart-hold-button {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      transition: transform 0.56s cubic-bezier(0.34, 1.48, 0.64, 1);
+      will-change: transform;
+    }
+
+    .hold-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+    .heart-hold-button.stage-b .hold-ring-svg {
+      opacity: 1;
+    }
+
+    .hold-ring-track {
+      fill: none;
+      stroke: rgba(244, 184, 176, 0.16);
+      stroke-width: 2.2;
+    }
+
+    .hold-ring-progress {
+      fill: none;
+      stroke: url(#roseGoldGrad);
+      stroke-width: 3.4;
+      stroke-linecap: round;
+      stroke-dasharray: 439.82;
+      stroke-dashoffset: 439.82;
+      filter: drop-shadow(0 0 10px rgba(247, 208, 138, 0.85));
+    }
+
+    .heart-visual-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      animation: lubDub 1.65s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+      transition: filter 0.4s ease, transform 0.25s ease;
+    }
+
+    .heart-hold-button.dodging .heart-visual-wrap {
+      animation: cuteWiggle 0.46s ease-out;
+    }
+
+    .heart-hold-button.holding .heart-visual-wrap {
+      animation: none;
+      transform: scale(1.16);
+      filter: drop-shadow(0 0 32px rgba(247, 208, 138, 0.95)) drop-shadow(0 0 60px rgba(244, 184, 176, 0.85));
+    }
+
+    .entry-heart-svg {
+      width: 92px;
+      height: 92px;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(201, 24, 74, 0.58)) drop-shadow(0 0 36px rgba(244, 184, 176, 0.42));
+      transition: filter 0.5s ease;
+    }
+
+    .heart-hold-button.stage-b .entry-heart-svg {
+      filter: drop-shadow(0 0 24px rgba(247, 208, 138, 0.65)) drop-shadow(0 0 46px rgba(244, 184, 176, 0.62));
+    }
+    .heart-hold-button.stage-b .heart-crimson-layer {
+      opacity: 0.16;
+    }
+    .heart-crimson-layer {
+      transition: opacity 0.65s ease;
+    }
+
+    .hold-pct {
+      position: absolute;
+      bottom: -8px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: var(--gold-warm);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+      text-shadow: 0 0 10px rgba(247, 208, 138, 0.7);
+    }
+    .heart-hold-button.holding .hold-pct {
+      opacity: 1;
+    }
+
+    @keyframes lubDub {
+      0%, 100% { transform: scale(1); }
+      13% { transform: scale(1.13); }
+      25% { transform: scale(1.01); }
+      37% { transform: scale(1.09); }
+      54% { transform: scale(1); }
+    }
+
+    @keyframes cuteWiggle {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.16) rotate(-10deg); }
+      55% { transform: scale(0.95) rotate(8deg); }
+      80% { transform: scale(1.06) rotate(-4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .entry-footer {
+      position: relative;
+      z-index: 52;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      min-height: 76px;
+      max-width: min(90vw, 440px);
+      pointer-events: none;
+    }
+
+    .entry-subtitle {
+      font-family: var(--font-serif);
+      font-size: clamp(1.12rem, 3.6vw, 1.42rem);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      line-height: 1.38;
+      color: var(--rose-gold-bright);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.26s ease, transform 0.26s ease;
+    }
+    .entry-subtitle.swap {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+
+    .entry-micro-hint {
+      margin-top: 7px;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(247, 208, 138, 0.76);
+      opacity: 0.85;
+    }
+
+    /* =========================================================
+       2. GLASSMORPHISM HUD (DEFAULT REEL MODE + GIFT MODE)
+       ========================================================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+    }
+    #hud.visible {
+      opacity: 1;
+    }
+
+    .hud-top-left {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      padding: clamp(9px, 2vw, 13px) clamp(12px, 2.6vw, 16px);
+      border-radius: 16px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38), inset 0 1px 0 var(--glass-highlight);
+      pointer-events: auto;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .counter-number {
+      font-family: var(--font-serif);
+      font-size: clamp(1.4rem, 3.6vw, 2.15rem);
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, #ffe0da 0%, #f7d08a 52%, #f4b8b0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.02em;
+    }
+
+    .counter-label {
+      margin-top: 3px;
+      font-size: clamp(0.66rem, 1.8vw, 0.75rem);
+      color: var(--text-primary);
+      opacity: 0.88;
+      letter-spacing: 0.02em;
+    }
+
+    .counter-sub {
+      margin-top: 2px;
+      font-size: clamp(0.58rem, 1.5vw, 0.66rem);
+      color: var(--rose-gold);
+      opacity: 0.78;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+      z-index: 25;
+    }
+
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: clamp(8px, 2vw, 10px) clamp(12px, 2.8vw, 16px);
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: clamp(0.73rem, 1.9vw, 0.82rem);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 var(--glass-highlight);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease, opacity 0.35s ease;
+    }
+
+    .glass-pill:hover {
+      transform: translateY(-1px);
+      border-color: rgba(247, 208, 138, 0.55);
+      background: rgba(34, 10, 22, 0.74);
+    }
+
+    .glass-pill:active {
+      transform: scale(0.95);
+    }
+
+    .glass-pill.icon-only {
+      width: clamp(34px, 7vw, 38px);
+      height: clamp(34px, 7vw, 38px);
+      padding: 0;
+    }
+
+    .glass-pill.subtle-reel {
+      opacity: 0.62;
+    }
+    .glass-pill.subtle-reel:hover {
+      opacity: 1;
+    }
+
+    /* Reel Mode hides counter, bottom Gift Mode pills & replay cleanly */
+    body.reel-mode .hud-top-left,
+    body.reel-mode .hud-bottom,
+    body.reel-mode #gesture-hint,
+    body.reel-mode #replay-btn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(10px);
+    }
+    body.reel-mode .hud-top-left {
+      transform: translateY(-10px);
+    }
+
+    #gesture-hint {
+      position: fixed;
+      top: max(74px, calc(env(safe-area-inset-top) + 62px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 6, 12, 0.62);
+      border: 1px solid rgba(244, 184, 176, 0.18);
+      backdrop-filter: blur(12px);
+      font-size: clamp(0.64rem, 1.8vw, 0.72rem);
+      color: rgba(253, 244, 243, 0.8);
+      letter-spacing: 0.03em;
+      text-align: center;
+      max-width: 90vw;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    #gesture-hint.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Wish Toast Message */
+    #wish-toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px));
+      transform: translateX(-50%) translateY(10px);
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(22, 6, 15, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(247, 208, 138, 0.42);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      font-family: var(--font-serif);
+      font-size: clamp(1rem, 3vw, 1.18rem);
+      font-style: italic;
+      color: var(--gold-warm);
+      text-align: center;
+      max-width: 90vw;
+      z-index: 28;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #wish-toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Dock (Gift Mode) */
+    .hud-bottom {
+      position: fixed;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 680px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .bottom-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      pointer-events: auto;
+    }
+
+    /* =========================================================
+       3. DEW DROP LOVE NOTE CARD
+       ========================================================= */
+    #love-note-card {
+      position: fixed;
+      left: 50%;
+      bottom: max(88px, calc(env(safe-area-inset-bottom) + 78px));
+      transform: translateX(-50%) translateY(16px) scale(0.95);
+      width: min(88vw, 390px);
+      padding: 18px 20px 16px;
+      border-radius: 20px;
+      background: rgba(20, 6, 14, 0.82);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(247, 208, 138, 0.38);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6), 0 0 32px rgba(244, 184, 176, 0.16);
+      z-index: 32;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1), transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s;
+    }
+    #love-note-card.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .note-badge {
+      display: inline-block;
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+      margin-bottom: 7px;
+    }
+
+    .note-text {
+      font-family: var(--font-serif);
+      font-size: clamp(1.16rem, 3.4vw, 1.4rem);
+      font-style: italic;
+      line-height: 1.42;
+      color: var(--rose-gold-bright);
+    }
+
+    .note-close {
+      margin-top: 13px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 184, 176, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .note-close:hover {
+      color: var(--text-primary);
+      border-color: rgba(247, 208, 138, 0.55);
+    }
+
+    /* =========================================================
+       4. "🤍 WHY I LOVE YOU" INTERACTIVE CARD DECK MODAL
+       ========================================================= */
+    #reasons-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 44;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 2, 5, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #reasons-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .deck-wrapper {
+      position: relative;
+      width: min(90vw, 390px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .reason-card {
+      position: relative;
+      width: 100%;
+      min-height: 230px;
+      padding: 30px 26px 26px;
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(34, 10, 22, 0.92) 0%, rgba(16, 4, 11, 0.96) 100%);
+      border: 1px solid rgba(247, 208, 138, 0.38);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(244, 184, 176, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+    .reason-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px -6px -8px 6px;
+      border-radius: 24px;
+      background: rgba(24, 7, 16, 0.65);
+      border: 1px solid rgba(244, 184, 176, 0.16);
+      z-index: -1;
+    }
+    .reason-card.flipping {
+      transform: scale(0.94) rotateY(10deg);
+      opacity: 0.45;
+    }
+
+    .reason-count {
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-warm);
+      margin-bottom: 14px;
+    }
+
+    .reason-text {
+      font-family: var(--font-serif);
+      font-size: clamp(1.32rem, 4vw, 1.62rem);
+      font-style: italic;
+      line-height: 1.42;
+      color: var(--rose-gold-bright);
+    }
+
+    .reason-tap-hint {
+      margin-top: 18px;
+      font-size: 0.72rem;
+      color: rgba(244, 184, 176, 0.72);
+      letter-spacing: 0.06em;
+    }
+
+    /* =========================================================
+       5. SECRET LOVE LETTER MODAL ("💌 For You")
+       ========================================================= */
+    #letter-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+      background: rgba(5, 2, 5, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #letter-modal.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .letter-paper {
+      position: relative;
+      width: min(92vw, 520px);
+      max-height: 80dvh;
+      overflow-y: auto;
+      padding: clamp(24px, 5vw, 40px);
+      border-radius: 24px;
+      background: linear-gradient(160deg, rgba(28, 9, 19, 0.94) 0%, rgba(14, 4, 10, 0.96) 100%);
+      border: 1px solid rgba(247, 208, 138, 0.34);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.68), 0 0 42px rgba(244, 184, 176, 0.14);
+      transform: translateY(16px) scale(0.97);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: pan-y;
+    }
+    #letter-modal.open .letter-paper {
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-close-x {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 184, 176, 0.24);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    .letter-close-x:hover {
+      color: var(--text-primary);
+      border-color: var(--rose-gold);
+    }
+
+    .letter-salutation {
+      font-family: var(--font-serif);
+      font-size: clamp(1.58rem, 4.4vw, 2.08rem);
+      font-style: italic;
+      color: var(--gold-warm);
+      margin-bottom: 16px;
+      padding-right: 28px;
+    }
+
+    .letter-body {
+      font-family: var(--font-serif);
+      font-size: clamp(1.06rem, 2.9vw, 1.22rem);
+      line-height: 1.72;
+      color: rgba(253, 244, 243, 0.92);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .letter-signoff {
+      margin-top: 22px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.18rem, 3.2vw, 1.32rem);
+      font-style: italic;
+      color: var(--rose-gold-bright);
+      text-align: right;
+    }
+  </style>
+</head>
+<body class="reel-mode">
+
+  <!-- =========================================================
+       ENTRY SCREEN ("HEART NAKHRE" + HOLD UNLOCK)
+       ========================================================= -->
+  <canvas id="entry-fx-canvas"></canvas>
+
+  <section id="entry-screen" aria-label="Heartbeat Unlock">
+    <div class="entry-ambient-glow"></div>
+    <h1 class="entry-title">For my Gunnu</h1>
+
+    <div class="entry-stage-center">
+      <button id="heart-hold-btn" class="heart-hold-button" aria-label="Catch and hold my heart">
+        <svg class="hold-ring-svg" viewBox="0 0 156 156">
+          <defs>
+            <linearGradient id="roseGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f7d08a" />
+              <stop offset="50%" stop-color="#f4b8b0" />
+              <stop offset="100%" stop-color="#e85d75" />
+            </linearGradient>
+          </defs>
+          <circle class="hold-ring-track" cx="78" cy="78" r="70" />
+          <circle id="hold-ring-progress" class="hold-ring-progress" cx="78" cy="78" r="70" />
+        </svg>
+
+        <div class="heart-visual-wrap">
+          <svg class="entry-heart-svg" viewBox="0 0 120 120">
+            <defs>
+              <radialGradient id="heartRoseGoldGrad" cx="34%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#fff4e9" />
+                <stop offset="28%" stop-color="#f7d08a" />
+                <stop offset="68%" stop-color="#f09792" />
+                <stop offset="100%" stop-color="#9e1b3d" />
+              </radialGradient>
+
+              <radialGradient id="heartCrimsonGrad" cx="34%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#ffd0ca" />
+                <stop offset="26%" stop-color="#e64c73" />
+                <stop offset="68%" stop-color="#9c0b2e" />
+                <stop offset="100%" stop-color="#450314" />
+              </radialGradient>
+
+              <radialGradient id="heartSpecGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.88)" />
+                <stop offset="55%" stop-color="rgba(255,232,226,0.28)" />
+                <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+              </radialGradient>
+
+              <linearGradient id="heartRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="rgba(255, 224, 210, 0.72)" />
+                <stop offset="50%" stop-color="rgba(244, 184, 176, 0.25)" />
+                <stop offset="100%" stop-color="rgba(60, 4, 18, 0.5)" />
+              </linearGradient>
+            </defs>
+
+            <path
+              fill="url(#heartRoseGoldGrad)"
+              stroke="url(#heartRimGrad)"
+              stroke-width="1.4"
+              d="M60 103 C57.8 101.4 13 70.6 13 39.6 C13 23.8 25.4 12.5 39.8 12.5 C48.8 12.5 56.2 17.3 60 24.4 C63.8 17.3 71.2 12.5 80.2 12.5 C94.6 12.5 107 23.8 107 39.6 C107 70.6 62.2 101.4 60 103 Z"
+            />
+            <path
+              class="heart-crimson-layer"
+              fill="url(#heartCrimsonGrad)"
+              d="M60 103 C57.8 101.4 13 70.6 13 39.6 C13 23.8 25.4 12.5 39.8 12.5 C48.8 12.5 56.2 17.3 60 24.4 C63.8 17.3 71.2 12.5 80.2 12.5 C94.6 12.5 107 23.8 107 39.6 C107 70.6 62.2 101.4 60 103 Z"
+            />
+            <ellipse cx="38" cy="34" rx="14" ry="8.5" transform="rotate(-28 38 34)" fill="url(#heartSpecGrad)" />
+            <ellipse cx="83" cy="33" rx="7" ry="4.2" transform="rotate(24 83 33)" fill="rgba(255, 240, 232, 0.34)" />
+            <path
+              fill="none"
+              stroke="rgba(255, 235, 224, 0.38)"
+              stroke-width="1.2"
+              stroke-linecap="round"
+              d="M24 44 C24 58 42 78 58 92"
+            />
+          </svg>
+          <span id="hold-pct" class="hold-pct">0%</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="entry-footer">
+      <p id="entry-subtitle" class="entry-subtitle">Catch my heart if you can…</p>
+      <p id="entry-micro-hint" class="entry-micro-hint">Tap the heart</p>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       3D SCENE + STARDUST POINTER TRAIL OVERLAY
+       ========================================================= -->
+  <div id="webgl-container"></div>
+  <div class="vignette"></div>
+  <canvas id="trail-canvas"></canvas>
+
+  <!-- =========================================================
+       GLASSMORPHISM HUD (REEL MODE BY DEFAULT + GIFT MODE)
+       ========================================================= -->
+  <div id="hud">
+    <div class="hud-top-left">
+      <div id="hud-counter" class="counter-number">0</div>
+      <div class="counter-label">times "I love you, Gunnu"</div>
+      <div class="counter-sub">120 languages</div>
+    </div>
+
+    <div id="gesture-hint">Drag to orbit • Pinch to zoom • Tap golden dew drops • Double-tap for heartbeat</div>
+
+    <div class="hud-top-right">
+      <button id="replay-btn" class="glass-pill" title="Replay 16s Sequence in Reel Mode">🎬 Reel</button>
+      <button id="audio-btn" class="glass-pill icon-only subtle-reel" aria-label="Toggle Sound" title="Toggle Sound">
+        <span id="audio-icon">🔊</span>
+      </button>
+      <button id="mode-btn" class="glass-pill icon-only subtle-reel" aria-label="Open Gift Controls" title="Open Gift Controls">
+        <span id="mode-icon">✨</span>
+      </button>
+    </div>
+
+    <div id="wish-toast" role="status" aria-live="polite"></div>
+
+    <div class="hud-bottom">
+      <div class="bottom-actions">
+        <button id="letter-btn" class="glass-pill">💌 For You</button>
+        <button id="reasons-btn" class="glass-pill">🤍 Why I Love You</button>
+        <button id="wish-btn" class="glass-pill">✨ Make a Wish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       DEW DROP HIDDEN COMPLIMENT CARD
+       ========================================================= -->
+  <aside id="love-note-card" role="dialog" aria-live="polite">
+    <div id="note-badge" class="note-badge">Dew Drop 1 of 7</div>
+    <p id="note-text" class="note-text"></p>
+    <button id="note-close-btn" class="note-close">Close gently</button>
+  </aside>
+
+  <!-- =========================================================
+       "🤍 WHY I LOVE YOU" INTERACTIVE CARD DECK
+       ========================================================= -->
+  <div id="reasons-modal" role="dialog" aria-modal="true" aria-label="Why I Love You, Gunnu">
+    <div class="deck-wrapper">
+      <div id="reason-card" class="reason-card" role="button" tabindex="0" aria-label="Tap for next reason">
+        <div id="reason-count" class="reason-count">Reason 1 of 8</div>
+        <p id="reason-text" class="reason-text"></p>
+        <span class="reason-tap-hint">Tap card for next reason ✨</span>
+      </div>
+      <button id="reasons-close-btn" class="note-close">Close</button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SECRET LOVE LETTER MODAL ("💌 For You")
+       ========================================================= -->
+  <div id="letter-modal" role="dialog" aria-modal="true" aria-label="Love Letter for Gunnu">
+    <article class="letter-paper">
+      <button id="letter-close-x" class="letter-close-x" aria-label="Close letter">✕</button>
+      <h2 class="letter-salutation">Meri Gunnu ke liye ❤️</h2>
+      <div class="letter-body">
+        <p>Sach kahoon toh tumhari tareef mein likhne baithun, toh alfaaz kam pad jaate hain. Is gulaab ki har pankhudi par 25,000 baar 'I love you, Gunnu' likha hai—par dil se kahoon toh itna bhi kaafi nahi hai.</p>
+        <p>Tum sirf meri pasand nahi ho, tum mera sukoon ho. Jis din se tum meri zindagi mein aayi ho, har chhoti si baat bhi khaas lagne lagi hai. Chahe din kaisa bhi ho, bas tumse ek baat ho jaye toh sab theek lagta hai.</p>
+        <p>Baagan se tode hue phool toh murjha jaate hain, isliye tumhare liye ye gulaab banaya hai—jo kabhi nahi murjhayega, bilkul mere pyar ki tarah. Hamesha mere paas rehna, meri jaan.</p>
+      </div>
+      <div class="letter-signoff">Sirf aur sirf tumhara ❤️</div>
+    </article>
+  </div>
+
+  <!-- =========================================================
+       EXPERIENCE SCRIPT (THREE.JS + SHADERS + SENSORY MICRO-AUDIO)
+       ========================================================= -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    /* =========================================================================
+       HEARTFELT COMPLIMENTS, REASONS DECK & 120+ LANGUAGES
+       ========================================================================= */
+    const LOVE_NOTES = [
+      "Tumhari smile dekh ke mera poora din ban jaata hai, Gunnu ❤️",
+      "Duniya mein kitne bhi log hon, meri nazar sirf tum par rukti hai.",
+      "Tum saath hoti ho toh sab kuch aasan aur khoobsurat lagta hai.",
+      "Meri har subah ka sukoon aur raat ka aakhiri khayal tum ho.",
+      "25,000 baar bhi kam hai… par phir bhi, I love you, Gunnu.",
+      "Tum sirf meri girlfriend nahi, meri sabse pyaari aadat ho.",
+      "Har janam mein, har duniya mein, main phir se tumhe hi choose karunga."
+    ];
+
+    const WHY_I_LOVE_YOU = [
+      "Tumhara bina wajah hasna",
+      "Tumhari chhoti-chhoti baatein aur nakhre",
+      "Jis tarah tum mera khayal rakhti ho",
+      "Tumhare saath bina bole bhi sukoon milna",
+      "Tumhari awaaz sunte hi saari thakaan door ho jaana",
+      "Har chhoti si baat par tumhara cute sa gussa, phir turant maan jaana",
+      "Jab tum mera naam leti ho, toh woh duniya ka sabse pyaara lafz lagta hai",
+      "Tumhare saath har ordinary pal bhi ek khubsurat yaad ban jaata hai"
+    ];
+
+    const LANGUAGES = [
+      { lang: "English", text: "I love you, Gunnu" },
+      { lang: "Hindi", text: "मैं तुमसे प्यार करता हूँ, Gunnu" },
+      { lang: "Urdu", text: "میں تم سے پیار کرتا ہوں، Gunnu" },
+      { lang: "French", text: "Je t'aime, Gunnu" },
+      { lang: "Japanese", text: "愛してる、Gunnu" },
+      { lang: "Korean", text: "사랑해, Gunnu" },
+      { lang: "Spanish", text: "Te amo, Gunnu" },
+      { lang: "Arabic", text: "أحبك يا Gunnu" },
+      { lang: "Italian", text: "Ti amo, Gunnu" },
+      { lang: "Russian", text: "Я люблю тебя, Gunnu" },
+      { lang: "German", text: "Ich liebe dich, Gunnu" },
+      { lang: "Portuguese", text: "Eu te amo, Gunnu" },
+      { lang: "Mandarin", text: "我爱你，Gunnu" },
+      { lang: "Cantonese", text: "我愛你，Gunnu" },
+      { lang: "Bengali", text: "আমি তোমায় ভালোবাসি, Gunnu" },
+      { lang: "Punjabi", text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ, Gunnu" },
+      { lang: "Tamil", text: "நான் உன்னை காதலிக்கிறேன், Gunnu" },
+      { lang: "Telugu", text: "నేను నిన్ను ప్రేమిస్తున్నాను, Gunnu" },
+      { lang: "Marathi", text: "मी तुझ्यावर प्रेम करतो, Gunnu" },
+      { lang: "Gujarati", text: "હું તને પ્રેમ કરું છું, Gunnu" },
+      { lang: "Kannada", text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ, Gunnu" },
+      { lang: "Malayalam", text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു, Gunnu" },
+      { lang: "Nepali", text: "म तिमीलाई माया गर्छु, Gunnu" },
+      { lang: "Sinhala", text: "මම ඔයාට ආදරෙයි, Gunnu" },
+      { lang: "Persian", text: "دوستت دارم، Gunnu" },
+      { lang: "Turkish", text: "Seni seviyorum, Gunnu" },
+      { lang: "Hebrew", text: "אני אוהב אותך, Gunnu" },
+      { lang: "Greek", text: "Σ' αγαπώ, Gunnu" },
+      { lang: "Dutch", text: "Ik hou van jou, Gunnu" },
+      { lang: "Swedish", text: "Jag älskar dig, Gunnu" },
+      { lang: "Norwegian", text: "Jeg elsker deg, Gunnu" },
+      { lang: "Danish", text: "Jeg elsker dig, Gunnu" },
+      { lang: "Finnish", text: "Minä rakastan sinua, Gunnu" },
+      { lang: "Icelandic", text: "Ég elska þig, Gunnu" },
+      { lang: "Polish", text: "Kocham cię, Gunnu" },
+      { lang: "Czech", text: "Miluji tě, Gunnu" },
+      { lang: "Slovak", text: "Ľúbim ťa, Gunnu" },
+      { lang: "Hungarian", text: "Szeretlek, Gunnu" },
+      { lang: "Romanian", text: "Te iubesc, Gunnu" },
+      { lang: "Bulgarian", text: "Обичам те, Gunnu" },
+      { lang: "Ukrainian", text: "Я тебе кохаю, Gunnu" },
+      { lang: "Serbian", text: "Волим те, Gunnu" },
+      { lang: "Croatian", text: "Volim te, Gunnu" },
+      { lang: "Bosnian", text: "Volim te, Gunnu" },
+      { lang: "Slovenian", text: "Ljubim te, Gunnu" },
+      { lang: "Lithuanian", text: "Aš tave myliu, Gunnu" },
+      { lang: "Latvian", text: "Es tevi mīlu, Gunnu" },
+      { lang: "Estonian", text: "Ma armastan sind, Gunnu" },
+      { lang: "Vietnamese", text: "Anh yêu em, Gunnu" },
+      { lang: "Thai", text: "ฉันรักคุณ, Gunnu" },
+      { lang: "Indonesian", text: "Aku cinta kamu, Gunnu" },
+      { lang: "Malay", text: "Saya cinta padamu, Gunnu" },
+      { lang: "Filipino", text: "Mahal kita, Gunnu" },
+      { lang: "Swahili", text: "Nakupenda, Gunnu" },
+      { lang: "Zulu", text: "Ngiyakuthanda, Gunnu" },
+      { lang: "Xhosa", text: "Ndiyakuthanda, Gunnu" },
+      { lang: "Afrikaans", text: "Ek het jou lief, Gunnu" },
+      { lang: "Amharic", text: "እወድሻለሁ, Gunnu" },
+      { lang: "Yoruba", text: "Mo nifẹ rẹ, Gunnu" },
+      { lang: "Igbo", text: "A hụrụ m gị n'anya, Gunnu" },
+      { lang: "Hausa", text: "Ina son ki, Gunnu" },
+      { lang: "Somali", text: "Waan ku jeclahay, Gunnu" },
+      { lang: "Irish", text: "Grá agam duit, Gunnu" },
+      { lang: "Welsh", text: "Rwy'n dy garu di, Gunnu" },
+      { lang: "Scottish Gaelic", text: "Tha gaol agam ort, Gunnu" },
+      { lang: "Catalan", text: "T'estimo, Gunnu" },
+      { lang: "Basque", text: "Maite zaitut, Gunnu" },
+      { lang: "Galician", text: "Quérote, Gunnu" },
+      { lang: "Maltese", text: "Inħobbok, Gunnu" },
+      { lang: "Albanian", text: "Të dua, Gunnu" },
+      { lang: "Macedonian", text: "Те сакам, Gunnu" },
+      { lang: "Belarusian", text: "Я кахаю цябе, Gunnu" },
+      { lang: "Georgian", text: "მიყვარხარ, Gunnu" },
+      { lang: "Armenian", text: "Ես քեզ սիրում եմ, Gunnu" },
+      { lang: "Azerbaijani", text: "Mən səni sevirəm, Gunnu" },
+      { lang: "Kazakh", text: "Мен сені жақсы көремін, Gunnu" },
+      { lang: "Uzbek", text: "Men seni sevaman, Gunnu" },
+      { lang: "Kyrgyz", text: "Мен сени сүйөм, Gunnu" },
+      { lang: "Tajik", text: "Ман туро дӯст медорам, Gunnu" },
+      { lang: "Turkmen", text: "Men seni söýýärin, Gunnu" },
+      { lang: "Mongolian", text: "Би чамд хайртай, Gunnu" },
+      { lang: "Burmese", text: "မင်းကိုချစ်တယ်, Gunnu" },
+      { lang: "Khmer", text: "ខ្ញុំស្រលាញ់អ្នក, Gunnu" },
+      { lang: "Lao", text: "ຂ້ອຍຮັກເຈົ້າ, Gunnu" },
+      { lang: "Pashto", text: "زه تا سره مینه لرم, Gunnu" },
+      { lang: "Kurdish", text: "Ez ji te hez dikim, Gunnu" },
+      { lang: "Sindhi", text: "مان توهان سان پيار ڪريان ٿو، Gunnu" },
+      { lang: "Assamese", text: "মই তোমাক ভাল পাওঁ, Gunnu" },
+      { lang: "Odia", text: "ମୁଁ ତୁମକୁ ଭଲ ପାଏ, Gunnu" },
+      { lang: "Sanskrit", text: "अहं त्वां स्निह्यामि, Gunnu" },
+      { lang: "Latin", text: "Te amo, Gunnu" },
+      { lang: "Esperanto", text: "Mi amas vin, Gunnu" },
+      { lang: "Hawaiian", text: "Aloha wau iā ʻoe, Gunnu" },
+      { lang: "Maori", text: "Aroha ahau ki a koe, Gunnu" },
+      { lang: "Samoan", text: "Ou te alofa ia te oe, Gunnu" },
+      { lang: "Tahitian", text: "Ua here vau ia oe, Gunnu" },
+      { lang: "Fijian", text: "Au domoni iko, Gunnu" },
+      { lang: "Javanese", text: "Aku tresna marang sliramu, Gunnu" },
+      { lang: "Sundanese", text: "Abdi bogoh ka anjeun, Gunnu" },
+      { lang: "Cebuano", text: "Gihigugma tika, Gunnu" },
+      { lang: "Haitian Creole", text: "Mwen renmen ou, Gunnu" },
+      { lang: "Malagasy", text: "Tiako ianao, Gunnu" },
+      { lang: "Luxembourgish", text: "Ech hunn dech gär, Gunnu" },
+      { lang: "Frisian", text: "Ik hâld fan dy, Gunnu" },
+      { lang: "Corsican", text: "Ti tengu caru, Gunnu" },
+      { lang: "Occitan", text: "T'aimi, Gunnu" },
+      { lang: "Breton", text: "Da garout a ran, Gunnu" },
+      { lang: "Quechua", text: "Kuyayki, Gunnu" },
+      { lang: "Guarani", text: "Rohayhu, Gunnu" },
+      { lang: "Shona", text: "Ndinokuda, Gunnu" },
+      { lang: "Sesotho", text: "Ke a o rata, Gunnu" },
+      { lang: "Setswana", text: "Ke a go rata, Gunnu" },
+      { lang: "Chichewa", text: "Ndimakukonda, Gunnu" },
+      { lang: "Kinyarwanda", text: "Ndagukunda, Gunnu" },
+      { lang: "Luganda", text: "Nkwagala, Gunnu" },
+      { lang: "Tigrinya", text: "የፍቅረኪ እየ, Gunnu" },
+      { lang: "Oromo", text: "Si jaalladha, Gunnu" },
+      { lang: "Yiddish", text: "איך האָב דיך ליב, Gunnu" },
+      { lang: "Sicilian", text: "Ti vogghiu beni, Gunnu" },
+      { lang: "Tatar", text: "Мин сине яратам, Gunnu" },
+      { lang: "Uyghur", text: "مەن سىزنى ياخشى كۆرىمەن, Gunnu" },
+      { lang: "Tibetan", text: "ང་ཁྱེད་རང་ལ་དགའ་པོ་ཡོད། Gunnu" },
+      { lang: "Dhivehi", text: "މަށަށް ތިބާ ދެކެ ލޯބިވޭ، Gunnu" },
+      { lang: "Papiamento", text: "Mi stima bo, Gunnu" }
+    ];
+
+    /* =========================================================================
+       SUBTLE SENSORY MICRO-SOUND ENGINE (NO SONG / PURE PROCEDURAL MICRO-SFX)
+       ========================================================================= */
+    class SensoryMicroAudio {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.wet = null;
+        this.dry = null;
+        this.isMuted = false;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return false;
+          this.ctx = new AudioCtx();
+
+          this.master = this.ctx.createGain();
+          this.master.gain.setValueAtTime(this.isMuted ? 0.0001 : 0.65, this.ctx.currentTime);
+
+          const delay = this.ctx.createDelay(1.0);
+          delay.delayTime.value = 0.28;
+          const fb = this.ctx.createGain();
+          fb.gain.value = 0.26;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 2200;
+
+          delay.connect(lp);
+          lp.connect(fb);
+          fb.connect(delay);
+          lp.connect(this.master);
+
+          this.dry = this.master;
+          this.wet = delay;
+          this.master.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        return true;
+      }
+
+      playGlassyBell(freq, startTime, vol = 0.075, dur = 1.4) {
+        if (!this.ctx || this.isMuted) return;
+        const osc = this.ctx.createOscillator();
+        const over = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const overGain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        over.type = 'sine';
+        over.frequency.setValueAtTime(freq * 2.0, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(vol, startTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+
+        overGain.gain.setValueAtTime(0.0001, startTime);
+        overGain.gain.linearRampToValueAtTime(vol * 0.22, startTime + 0.008);
+        overGain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur * 0.45);
+
+        osc.connect(gain);
+        over.connect(overGain);
+        overGain.connect(gain);
+        gain.connect(this.dry);
+        gain.connect(this.wet);
+
+        osc.start(startTime);
+        over.start(startTime);
+        osc.stop(startTime + dur + 0.05);
+        over.stop(startTime + dur * 0.5);
+      }
+
+      playPlayfulChime(attempt = 1) {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        const base = [783.99, 880, 987.77][(attempt - 1) % 3];
+        this.playGlassyBell(base, now, 0.065, 0.9);
+        this.playGlassyBell(base * 1.25, now + 0.065, 0.055, 1.0);
+      }
+
+      playMeltChime() {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.playGlassyBell(f, now + i * 0.065, 0.055, 1.3);
+        });
+      }
+
+      playHeartbeat(intensity = 0.85) {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        const thump = (t, fStart, fEnd, amp) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(fStart, t);
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t + 0.14);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(amp * intensity, t + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          osc.connect(gain);
+          gain.connect(this.dry);
+          osc.start(t);
+          osc.stop(t + 0.32);
+        };
+        thump(now, 64, 34, 0.42);
+        thump(now + 0.18, 74, 38, 0.31);
+      }
+
+      playDewChime() {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        this.playGlassyBell(1046.5, now, 0.06, 1.35);
+        this.playGlassyBell(1318.51, now + 0.075, 0.048, 1.45);
+      }
+
+      playBloomShimmer() {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        // Whisper-soft airy shimmer + delicate harmonic bells as petals open
+        const bufferSize = this.ctx.sampleRate * 1.8;
+        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(900, now);
+        filter.frequency.exponentialRampToValueAtTime(2600, now + 1.5);
+        filter.Q.value = 3.2;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.028, now + 0.55);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.wet);
+        noise.start(now);
+        noise.stop(now + 1.85);
+
+        [659.25, 783.99, 987.77, 1318.51].forEach((f, idx) => {
+          this.playGlassyBell(f, now + idx * 0.14, 0.032, 1.8);
+        });
+      }
+
+      playWishSparkle() {
+        if (!this.ensureContext() || this.isMuted) return;
+        const now = this.ctx.currentTime;
+        [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+          this.playGlassyBell(f, now + i * 0.075, 0.048, 1.4);
+        });
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.ctx && this.master) {
+          const now = this.ctx.currentTime;
+          this.master.gain.cancelScheduledValues(now);
+          this.master.gain.linearRampToValueAtTime(this.isMuted ? 0.0001 : 0.65, now + 0.18);
+        }
+        return this.isMuted;
+      }
+    }
+
+    const audio = new SensoryMicroAudio();
+
+    /* =========================================================================
+       THREE.JS SCENE, RESPONSIVE CAMERA & SUBTLE BLOOM
+       ========================================================================= */
+    function getResponsiveCameraParams() {
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+      if (aspect < 1) {
+        return {
+          aspect,
+          fov: THREE.MathUtils.clamp(44 / Math.pow(aspect, 0.28), 46, 62),
+          distScale: THREE.MathUtils.clamp(0.92 / Math.pow(aspect, 0.42), 1.08, 1.52)
+        };
+      }
+      return { aspect, fov: 42, distScale: 1.0 };
+    }
+
+    const container = document.getElementById('webgl-container');
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+      alpha: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2('#070206', 0.02);
+
+    const camInit = getResponsiveCameraParams();
+    const camera = new THREE.PerspectiveCamera(camInit.fov, camInit.aspect, 0.1, 140);
+    camera.position.set(0, 3.6, 10.5 * camInit.distScale);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 1.55;
+    controls.maxDistance = 18.0 * camInit.distScale;
+    controls.maxPolarAngle = Math.PI * 0.72;
+    controls.minPolarAngle = Math.PI * 0.14;
+    controls.target.set(0, 0.65, 0);
+    controls.enabled = false;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 0.42;
+    controls.addEventListener('start', () => {
+      activeFocusTimer = 0;
+    });
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.34,
+      0.36,
+      0.74
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // Moonlight rim lighting + warm romantic key light
+    scene.add(new THREE.AmbientLight('#4d162b', 1.55));
+    scene.add(new THREE.HemisphereLight('#ffe0da', '#16040b', 1.25));
+
+    const keyLight = new THREE.DirectionalLight('#ffe4dc', 2.4);
+    keyLight.position.set(4.2, 7.2, 5.8);
+    scene.add(keyLight);
+
+    const moonRimLight = new THREE.SpotLight('#ff7597', 18, 28, Math.PI * 0.38, 0.65, 1.2);
+    moonRimLight.position.set(-4.2, 5.2, -5.8);
+    scene.add(moonRimLight);
+
+    const roseGoldFill = new THREE.PointLight('#f7c7a3', 5.2, 16, 1.6);
+    roseGoldFill.position.set(2.5, 2.2, 4.4);
+    scene.add(roseGoldFill);
+
+    const coreLight = new THREE.PointLight('#f7b89c', 2.8, 6.2, 1.8);
+    coreLight.position.set(0, 0.72, 0);
+    scene.add(coreLight);
+
+    /* =========================================================================
+       HIGH-DPI MICRO-TYPOGRAPHY TEXTURES & PROCEDURAL SPRITES
+       ========================================================================= */
+    function createPetalTypographyTexture(variantSeed = 0) {
+      const size = 2048;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, size, 0, 0);
+      bgGrad.addColorStop(0.0, '#27020b');
+      bgGrad.addColorStop(0.24, '#56051a');
+      bgGrad.addColorStop(0.68, '#8d0c2f');
+      bgGrad.addColorStop(0.92, '#b91b49');
+      bgGrad.addColorStop(1.0, '#e5a39e');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 200, 192, 0.065)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 44; i++) {
+        const t = (i / 43) * 2 - 1;
+        ctx.beginPath();
+        ctx.moveTo(size * 0.5 + t * size * 0.08, size);
+        ctx.bezierCurveTo(
+          size * 0.5 + t * size * 0.24, size * 0.65,
+          size * 0.5 + t * size * 0.44, size * 0.3,
+          size * 0.5 + t * size * 0.54, 0
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.textBaseline = 'top';
+      const fontSize = 16;
+      const lineHeight = 22;
+      const gap = 16;
+      ctx.font = `600 ${fontSize}px "Cormorant Garamond", "Segoe UI", Georgia, sans-serif`;
+
+      let langIndex = (variantSeed * 41) % LANGUAGES.length;
+      let drawnCount = 0;
+
+      for (let y = 12; y < size - lineHeight; y += lineHeight) {
+        let x = ((y / lineHeight) % 2 === 0) ? 10 : -60;
+        const vNorm = 1 - y / size;
+
+        while (x < size) {
+          const phrase = LANGUAGES[langIndex % LANGUAGES.length].text;
+          langIndex++;
+          const baseAlpha = 0.62 + 0.3 * Math.sin(vNorm * Math.PI * 0.85);
+          ctx.fillStyle = (drawnCount % 6 === 0)
+            ? `rgba(250, 222, 168, ${Math.min(0.96, baseAlpha + 0.1)})`
+            : `rgba(255, 238, 235, ${Math.min(0.94, baseAlpha)})`;
+
+          ctx.fillText(phrase, x, y);
+          x += ctx.measureText(phrase).width + gap;
+          drawnCount++;
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAnisotropy;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createVelvetBumpTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 65; i++) {
+        const t = (i / 64) * 2 - 1;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(220,220,220,0.16)' : 'rgba(40,40,40,0.14)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(size * 0.5 + t * size * 0.06, size);
+        ctx.quadraticCurveTo(size * 0.5 + t * size * 0.3, size * 0.48, size * 0.5 + t * size * 0.52, 0);
+        ctx.stroke();
+      }
+      const img = ctx.getImageData(0, 0, size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (Math.random() - 0.5) * 16;
+        d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, d[i] + n));
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createLeafTypographyTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, size, 0, 0);
+      grad.addColorStop(0, '#071c12');
+      grad.addColorStop(0.5, '#0f3823');
+      grad.addColorStop(1, '#1a4f33');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = 'rgba(130, 210, 155, 0.28)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size);
+      ctx.lineTo(size * 0.5, 0);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.4;
+      for (let v = 0.1; v < 0.92; v += 0.08) {
+        const y = size * (1 - v);
+        [-1, 1].forEach((side) => {
+          ctx.beginPath();
+          ctx.moveTo(size * 0.5, y);
+          ctx.quadraticCurveTo(size * 0.5 + side * size * 0.22, y - 22, size * 0.5 + side * size * 0.45, y - 65);
+          ctx.stroke();
+        });
+      }
+
+      ctx.font = '500 13px "Cormorant Garamond", Georgia, sans-serif';
+      let idx = 0;
+      let count = 0;
+      for (let y = 10; y < size - 16; y += 18) {
+        let x = 8;
+        while (x < size) {
+          const phrase = LANGUAGES[idx % LANGUAGES.length].text;
+          idx++;
+          ctx.fillStyle = (count % 6 === 0) ? 'rgba(244, 184, 176, 0.42)' : 'rgba(175, 236, 192, 0.32)';
+          ctx.fillText(phrase, x, y);
+          x += ctx.measureText(phrase).width + 14;
+          count++;
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAnisotropy;
+      return tex;
+    }
+
+    function createCoreGunnuTexture() {
+      const w = 1024, h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const halo = ctx.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.42);
+      halo.addColorStop(0, 'rgba(255, 226, 200, 0.48)');
+      halo.addColorStop(0.35, 'rgba(244, 175, 165, 0.2)');
+      halo.addColorStop(1, 'rgba(201, 24, 74, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.font = '500 13px "Cormorant Garamond", serif';
+      ctx.fillStyle = 'rgba(247, 208, 138, 0.72)';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        ctx.save();
+        ctx.rotate(ang);
+        ctx.fillText('I love you, Gunnu', 0, -138);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(247, 208, 138, 0.95)';
+      ctx.shadowBlur = 24;
+      const textGrad = ctx.createLinearGradient(0, h * 0.35, 0, h * 0.65);
+      textGrad.addColorStop(0, '#fff4e8');
+      textGrad.addColorStop(0.5, '#f7d08a');
+      textGrad.addColorStop(1, '#f4a59d');
+      ctx.fillStyle = textGrad;
+      ctx.font = '600 148px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText('GUNNU', w / 2, h / 2 + 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAnisotropy;
+      return tex;
+    }
+
+    function createSoftGlowSpriteTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+      g.addColorStop(0, 'rgba(255, 250, 240, 1)');
+      g.addColorStop(0.22, 'rgba(247, 208, 138, 0.85)');
+      g.addColorStop(0.55, 'rgba(244, 184, 176, 0.28)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createHeartGlowTexture() {
+      const size = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.translate(size / 2, size / 2 + 4);
+      ctx.scale(0.85, 0.85);
+      ctx.shadowColor = 'rgba(247, 208, 138, 0.9)';
+      ctx.shadowBlur = 14;
+      const g = ctx.createRadialGradient(-8, -12, 4, 0, 0, 48);
+      g.addColorStop(0, '#ffe8df');
+      g.addColorStop(0.45, '#f4a59d');
+      g.addColorStop(1, '#d92658');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, 34);
+      ctx.bezierCurveTo(-48, 4, -46, -38, -20, -38);
+      ctx.bezierCurveTo(-6, -38, 0, -24, 0, -20);
+      ctx.bezierCurveTo(0, -24, 6, -38, 20, -38);
+      ctx.bezierCurveTo(46, -38, 48, 4, 0, 34);
+      ctx.fill();
+      ctx.restore();
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const haloTex = createSoftGlowSpriteTexture();
+    const miniHeartTex = createHeartGlowTexture();
+
+    /* =========================================================================
+       NIGHT SKY: HEART CONSTELLATION + INSTANCED GOLDEN FIREFLIES
+       ========================================================================= */
+    const atmosphereGroup = new THREE.Group();
+    scene.add(atmosphereGroup);
+
+    (function buildStarfieldAndHeartConstellation() {
+      const starCount = 920;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const r = 24 + Math.random() * 45;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        starPos[i * 3 + 1] = r * Math.cos(phi) + 2;
+        starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      atmosphereGroup.add(new THREE.Points(starGeo, new THREE.PointsMaterial({
+        color: '#ffeae6', size: 0.16, transparent: true, opacity: 0.65, depthWrite: false
+      })));
+
+      const heartPts = [];
+      const steps = 28;
+      for (let i = 0; i < steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const x = 16 * Math.pow(Math.sin(t), 3) * 0.42;
+        const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.42 + 4.8;
+        const z = -22 + Math.sin(t * 2) * 0.6;
+        heartPts.push(new THREE.Vector3(x, y, z));
+      }
+      heartPts.push(heartPts[0].clone());
+
+      atmosphereGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(heartPts),
+        new THREE.LineBasicMaterial({ color: '#f4b8b0', transparent: true, opacity: 0.22 })
+      ));
+      atmosphereGroup.add(new THREE.Points(
+        new THREE.BufferGeometry().setFromPoints(heartPts.slice(0, -1)),
+        new THREE.PointsMaterial({
+          color: '#f7d08a', size: 0.36, map: haloTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+        })
+      ));
+    })();
+
+    const FIREFLY_COUNT = 260;
+    const fireflyInstanced = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshBasicMaterial({
+        color: '#ffd996', transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false
+      }),
+      FIREFLY_COUNT
+    );
+    const fireflyData = [];
+    const dummyObj = new THREE.Object3D();
+
+    for (let i = 0; i < FIREFLY_COUNT; i++) {
+      fireflyData.push({
+        baseR: 1.6 + Math.random() * 9.5,
+        angle: Math.random() * Math.PI * 2,
+        baseY: -2.5 + Math.random() * 9.5,
+        speed: 0.14 + Math.random() * 0.32,
+        bobSpeed: 0.5 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        scale: 0.4 + Math.random() * 1.5
+      });
+    }
+    scene.add(fireflyInstanced);
+
+    /* =========================================================================
+       SUBSURFACE SCATTERING + HEARTBEAT WAVE SHADER
+       ========================================================================= */
+    const sharedShaderUniforms = {
+      uTime: { value: 0 },
+      uHeartbeat: { value: 0 },
+      uPulseProgress: { value: -1.0 }
+    };
+
+    function createVelvetPetalMaterial(mapTexture, bumpTexture) {
+      const mat = new THREE.MeshPhysicalMaterial({
+        map: mapTexture,
+        bumpMap: bumpTexture,
+        bumpScale: 0.012,
+        roughness: 0.56,
+        metalness: 0.02,
+        sheen: 0.9,
+        sheenRoughness: 0.48,
+        sheenColor: new THREE.Color('#ffb5ae'),
+        clearcoat: 0.06,
+        clearcoatRoughness: 0.65,
+        side: THREE.DoubleSide
+      });
+
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uTime = sharedShaderUniforms.uTime;
+        shader.uniforms.uHeartbeat = sharedShaderUniforms.uHeartbeat;
+        shader.uniforms.uPulseProgress = sharedShaderUniforms.uPulseProgress;
+
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>\nvarying vec3 vWorldPos;`)
+          .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform float uHeartbeat;\nuniform float uPulseProgress;\nvarying vec3 vWorldPos;`)
+          .replace(
+            '#include <dithering_fragment>',
+            `
+            float fresnel = pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.4);
+            vec3 sssTint = vec3(0.92, 0.22, 0.34) * fresnel * 0.36;
+
+            vec3 coreCenter = vec3(0.0, 0.72, 0.0);
+            float distToCore = length(vWorldPos - coreCenter);
+            float coreWarmth = exp(-distToCore * 1.2) * (0.22 + 0.26 * uHeartbeat);
+            gl_FragColor.rgb += sssTint + vec3(0.98, 0.68, 0.56) * coreWarmth;
+
+            if (uPulseProgress >= 0.0 && uPulseProgress <= 1.35) {
+              float waveRadius = uPulseProgress * 4.2;
+              float ring = exp(-pow((distToCore - waveRadius) * 2.8, 2.0));
+              gl_FragColor.rgb += vec3(1.0, 0.76, 0.62) * ring * 0.9;
+            }
+            #include <dithering_fragment>`
+          );
+      };
+      return mat;
+    }
+
+    /* =========================================================================
+       PARAMETRIC 3D VOLUMETRIC ROSE (40 PETALS + ZERO-STRETCH UVs)
+       ========================================================================= */
+    function evalPetalSurface(params, uNorm, vNorm) {
+      const { width, height, cup, curl, ruffleAmp, seed } = params;
+      const widthProfile = Math.sin(Math.pow(vNorm, 0.68) * Math.PI * 0.92) * (0.22 + 0.85 * Math.pow(vNorm, 0.35));
+      const x = uNorm * width * 0.5 * Math.max(0.12, widthProfile);
+
+      const cleft = 1.0 - 0.045 * Math.exp(-Math.pow(uNorm * 4.5, 2.0)) * Math.pow(vNorm, 3.0);
+      const y = vNorm * height * cleft;
+
+      const cupZ = (1.0 - uNorm * uNorm) * Math.sin(vNorm * Math.PI * 0.85) * cup;
+      const lipRecurve = Math.pow(Math.max(0, vNorm - 0.58) / 0.42, 2.0) * curl * (0.65 + 0.35 * uNorm * uNorm);
+      const ruffle = Math.sin(uNorm * 4.2 + seed * 3.1) * Math.pow(vNorm, 2.2) * ruffleAmp;
+      const z = cupZ + lipRecurve + ruffle;
+
+      return new THREE.Vector3(x, y, z);
+    }
+
+    function createVolumetricPetalGeometry(params) {
+      const { width = 1.0, height = 1.35, thickness = 0.016 } = params;
+      const segU = 22;
+      const segV = 24;
+      const cols = segU + 1;
+      const rows = segV + 1;
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      const uvScale = Math.max(width, height) * 1.05;
+
+      for (let layer = 0; layer < 2; layer++) {
+        const sideSign = layer === 0 ? 1 : -1;
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV;
+          const edgeV = Math.sin(v * Math.PI);
+          for (let iu = 0; iu <= segU; iu++) {
+            const u01 = iu / segU;
+            const u = u01 * 2 - 1;
+            const edgeU = Math.cos(u * Math.PI * 0.5);
+            const localHalfT = thickness * 0.5 * Math.pow(Math.max(0, edgeU * edgeV), 0.45);
+            const p = evalPetalSurface(params, u, v);
+            p.z += sideSign * localHalfT;
+            positions.push(p.x, p.y, p.z);
+
+            uvs.push(0.5 + (p.x / uvScale) * 0.94, 0.04 + (p.y / uvScale) * 0.92);
+          }
+        }
+      }
+
+      const stride = cols * rows;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * cols + iu;
+          const b = a + 1;
+          const c = (iv + 1) * cols + iu;
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+      }
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = stride + iv * cols + iu;
+          const b = a + 1;
+          const c = stride + (iv + 1) * cols + iu;
+          const d = c + 1;
+          indices.push(a, d, b, a, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const roseRoot = new THREE.Group();
+    roseRoot.position.set(0, 0.15, 0);
+    scene.add(roseRoot);
+
+    const petalTextures = [
+      createPetalTypographyTexture(0),
+      createPetalTypographyTexture(1),
+      createPetalTypographyTexture(2)
+    ];
+    const bumpTex = createVelvetBumpTexture();
+    const petalMaterials = petalTextures.map((tex) => createVelvetPetalMaterial(tex, bumpTex));
+
+    const leafTex = createLeafTypographyTexture();
+    const emeraldMaterial = new THREE.MeshPhysicalMaterial({
+      map: leafTex,
+      roughness: 0.42,
+      metalness: 0.04,
+      sheen: 0.5,
+      sheenColor: new THREE.Color('#6ee7b7'),
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.35,
+      side: THREE.DoubleSide
+    });
+
+    const petalParamsList = [
+      { width: 0.68, height: 1.08, cup: 0.38, curl: 0.06, thickness: 0.015, ruffleAmp: 0.015, seed: 1 },
+      { width: 0.94, height: 1.24, cup: 0.42, curl: 0.16, thickness: 0.016, ruffleAmp: 0.028, seed: 2 },
+      { width: 1.18, height: 1.38, cup: 0.36, curl: 0.28, thickness: 0.017, ruffleAmp: 0.042, seed: 3 },
+      { width: 1.34, height: 1.44, cup: 0.28, curl: 0.36, thickness: 0.018, ruffleAmp: 0.052, seed: 4 }
+    ];
+    const petalArchetypes = petalParamsList.map((p) => createVolumetricPetalGeometry(p));
+
+    const petals = [];
+    const TOTAL_PETALS = 40;
+    const GOLDEN_ANGLE = 2.39996323;
+    let heroPetal = null;
+
+    for (let i = 0; i < TOTAL_PETALS; i++) {
+      const t = i / (TOTAL_PETALS - 1);
+      const layerIdx = t < 0.2 ? 0 : t < 0.48 ? 1 : t < 0.78 ? 2 : 3;
+
+      const pivot = new THREE.Group();
+      const angle = i * GOLDEN_ANGLE;
+      const radialOffset = 0.08 + t * 0.44;
+      const yOffset = 0.26 - t * 0.24;
+
+      pivot.position.set(Math.cos(angle) * radialOffset, yOffset, Math.sin(angle) * radialOffset);
+      pivot.rotation.y = -angle + Math.PI * 0.5;
+
+      const mesh = new THREE.Mesh(petalArchetypes[layerIdx], petalMaterials[i % petalMaterials.length]);
+      const scaleJitter = 0.94 + ((i * 17) % 11) * 0.012;
+      mesh.scale.setScalar(scaleJitter * (0.82 + t * 0.32));
+      pivot.add(mesh);
+      roseRoot.add(pivot);
+
+      const closedTilt = 0.14 + t * 0.22;
+      const openTilt = 0.26 + Math.pow(t, 0.85) * 1.06;
+
+      const petalRecord = {
+        pivot,
+        mesh,
+        params: petalParamsList[layerIdx],
+        t,
+        closedTilt,
+        openTilt,
+        rollJitter: Math.sin(i * 2.7) * 0.08,
+        index: i
+      };
+      petals.push(petalRecord);
+
+      if (i === 32) {
+        heroPetal = petalRecord;
+      }
+    }
+
+    const receptacle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 24, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+      emeraldMaterial
+    );
+    receptacle.position.set(0, -0.02, 0);
+    roseRoot.add(receptacle);
+
+    const sepalGeo = createVolumetricPetalGeometry({
+      width: 0.42, height: 1.05, cup: 0.18, curl: 0.34, thickness: 0.014, ruffleAmp: 0.02, seed: 7
+    });
+    const sepals = [];
+    for (let s = 0; s < 5; s++) {
+      const ang = (s / 5) * Math.PI * 2 + 0.3;
+      const pivot = new THREE.Group();
+      pivot.position.set(Math.cos(ang) * 0.32, -0.06, Math.sin(ang) * 0.32);
+      pivot.rotation.y = -ang + Math.PI * 0.5;
+      const mesh = new THREE.Mesh(sepalGeo, emeraldMaterial);
+      mesh.rotation.x = 1.65;
+      pivot.add(mesh);
+      roseRoot.add(pivot);
+      sepals.push(mesh);
+    }
+
+    const stemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -0.05, 0),
+      new THREE.Vector3(0.08, -1.4, 0.05),
+      new THREE.Vector3(-0.12, -2.9, -0.06),
+      new THREE.Vector3(0.05, -4.6, 0.04),
+      new THREE.Vector3(0.0, -6.4, 0.0)
+    ]);
+    roseRoot.add(new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 44, 0.095, 16, false), emeraldMaterial));
+
+    const thornGeo = new THREE.ConeGeometry(0.045, 0.16, 10);
+    [0.24, 0.45, 0.68].forEach((tVal, idx) => {
+      const pt = stemCurve.getPoint(tVal);
+      const thorn = new THREE.Mesh(thornGeo, emeraldMaterial);
+      const side = idx % 2 === 0 ? 1 : -1;
+      thorn.position.copy(pt).add(new THREE.Vector3(side * 0.09, 0, 0.04));
+      thorn.rotation.z = -side * 1.15;
+      roseRoot.add(thorn);
+    });
+
+    const leafGeo = createVolumetricPetalGeometry({
+      width: 0.95, height: 1.55, cup: 0.12, curl: 0.22, thickness: 0.014, ruffleAmp: 0.035, seed: 12
+    });
+    function addLeafAt(curveT, side, yawOffset) {
+      const pt = stemCurve.getPoint(curveT);
+      const leafGroup = new THREE.Group();
+      leafGroup.position.copy(pt);
+      leafGroup.rotation.y = yawOffset;
+      const leaf = new THREE.Mesh(leafGeo, emeraldMaterial);
+      leaf.rotation.x = 1.35;
+      leaf.rotation.z = side * 0.25;
+      leafGroup.add(leaf);
+      roseRoot.add(leafGroup);
+    }
+    addLeafAt(0.28, 1, -0.55);
+    addLeafAt(0.48, -1, 2.55);
+
+    // Living "GUNNU" Core
+    const coreGroup = new THREE.Group();
+    coreGroup.position.set(0, 0.72, 0);
+    roseRoot.add(coreGroup);
+
+    coreGroup.add(new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.48),
+      new THREE.MeshBasicMaterial({
+        map: createCoreGunnuTexture(),
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    ));
+
+    const coreOrbMat = new THREE.MeshBasicMaterial({
+      color: '#f7b89c',
+      transparent: true,
+      opacity: 0.4,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    coreGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 20), coreOrbMat));
+
+    /* =========================================================================
+       7 INTERACTIVE GLASSY GOLDEN DEW DROPS
+       ========================================================================= */
+    const dewDrops = [];
+    const dewPetalIndices = [24, 26, 28, 31, 33, 36, 38];
+
+    const dewGeo = new THREE.SphereGeometry(0.068, 24, 24);
+    dewGeo.scale(1.0, 0.82, 1.18);
+
+    const dewMat = new THREE.MeshPhysicalMaterial({
+      color: '#ffe8b5',
+      emissive: '#f7b865',
+      emissiveIntensity: 0.42,
+      roughness: 0.04,
+      metalness: 0.08,
+      transmission: 0.78,
+      ior: 1.45,
+      thickness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05
+    });
+
+    dewPetalIndices.forEach((pIdx, noteIdx) => {
+      const targetPetal = petals[pIdx];
+      const drop = new THREE.Mesh(dewGeo, dewMat.clone());
+      const uNorm = ((noteIdx % 2 === 0) ? 1 : -1) * (0.24 + (noteIdx % 3) * 0.12);
+      const vNorm = 0.64 + (noteIdx % 3) * 0.08;
+      const surfacePt = evalPetalSurface(targetPetal.params, uNorm, vNorm);
+      drop.position.set(surfacePt.x, surfacePt.y, surfacePt.z - 0.042);
+      drop.userData = { noteIndex: noteIdx, pulseAge: 99 };
+
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: haloTex, color: '#f7d08a', transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.scale.set(0.32, 0.32, 0.32);
+      drop.add(halo);
+
+      targetPetal.mesh.add(drop);
+      dewDrops.push(drop);
+    });
+
+    /* =========================================================================
+       PHASE 1 VORTEX, FLOATING WISH PETALS & DOUBLE-TAP FLOATING HEARTS
+       ========================================================================= */
+    const VORTEX_COUNT = 2200;
+    const vortexGeo = new THREE.BufferGeometry();
+    const vortexPositions = new Float32Array(VORTEX_COUNT * 3);
+    const vortexColors = new Float32Array(VORTEX_COUNT * 3);
+    const vortexMeta = [];
+
+    const cGold = new THREE.Color('#f7d08a');
+    const cRose = new THREE.Color('#f4a59d');
+    const cCrimson = new THREE.Color('#e84d73');
+
+    for (let i = 0; i < VORTEX_COUNT; i++) {
+      const budT = Math.random();
+      const budAngle = Math.random() * Math.PI * 2;
+      const budR = 0.12 + Math.sin(budT * Math.PI) * 0.55;
+      vortexMeta.push({
+        startR: 3.2 + Math.random() * 11.5,
+        startAngle: Math.random() * Math.PI * 2,
+        startY: -3.5 + Math.random() * 8.5,
+        targetX: Math.cos(budAngle) * budR,
+        targetY: 0.25 + budT * 1.35,
+        targetZ: Math.sin(budAngle) * budR,
+        spinSpeed: 1.6 + Math.random() * 2.2
+      });
+      const pick = Math.random();
+      const col = pick < 0.45 ? cGold : pick < 0.82 ? cRose : cCrimson;
+      vortexColors[i * 3] = col.r;
+      vortexColors[i * 3 + 1] = col.g;
+      vortexColors[i * 3 + 2] = col.b;
+    }
+
+    vortexGeo.setAttribute('position', new THREE.BufferAttribute(vortexPositions, 3));
+    vortexGeo.setAttribute('color', new THREE.BufferAttribute(vortexColors, 3));
+
+    const vortexMat = new THREE.PointsMaterial({
+      size: 0.11, map: haloTex, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const vortexPoints = new THREE.Points(vortexGeo, vortexMat);
+    scene.add(vortexPoints);
+
+    const wishPetals = [];
+    const wishPetalGeo = createVolumetricPetalGeometry({
+      width: 0.42, height: 0.58, cup: 0.18, curl: 0.15, thickness: 0.008, ruffleAmp: 0.02, seed: 9
+    });
+
+    function spawnFloatingPetals(count = 6) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshPhysicalMaterial({
+          map: petalMaterials[i % petalMaterials.length].map,
+          emissive: new THREE.Color('#f4a59d'),
+          emissiveIntensity: 0.55,
+          roughness: 0.35,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(wishPetalGeo, mat);
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+        const r = 0.35 + Math.random() * 0.75;
+        mesh.position.set(Math.cos(angle) * r, 0.7 + Math.random() * 0.4, Math.sin(angle) * r);
+        mesh.rotation.set(Math.random() * 2, Math.random() * 3, Math.random() * 2);
+        const trail = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: haloTex, color: '#f7d08a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        trail.scale.set(0.45, 0.45, 0.45);
+        mesh.add(trail);
+        scene.add(mesh);
+        wishPetals.push({
+          mesh, mat,
+          vy: 0.72 + Math.random() * 0.55,
+          swirlAngle: angle,
+          swirlSpeed: 0.8 + Math.random() * 0.7,
+          spinX: (Math.random() - 0.5) * 1.6,
+          spinY: (Math.random() - 0.5) * 1.8,
+          age: 0,
+          maxAge: 6.2 + Math.random() * 1.8
+        });
+      }
+    }
+
+    const floatingHearts = [];
+    function spawnFloatingHearts(count = 14) {
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.SpriteMaterial({
+          map: miniHeartTex,
+          transparent: true,
+          opacity: 0.95,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        });
+        const sprite = new THREE.Sprite(mat);
+        const ang = Math.random() * Math.PI * 2;
+        const r = 0.15 + Math.random() * 0.85;
+        sprite.position.set(Math.cos(ang) * r, 0.65 + Math.random() * 0.35, Math.sin(ang) * r);
+        const sc = 0.18 + Math.random() * 0.16;
+        sprite.scale.set(sc, sc, sc);
+        scene.add(sprite);
+        floatingHearts.push({
+          sprite,
+          mat,
+          vy: 0.7 + Math.random() * 0.65,
+          driftAngle: ang,
+          driftAmp: 0.25 + Math.random() * 0.35,
+          age: 0,
+          maxAge: 3.4 + Math.random() * 1.2
+        });
+      }
+    }
+
+    /* =========================================================================
+       GOLDEN STARDUST POINTER TRAIL + NATURAL TOUCH LEAN RESPONSE
+       ========================================================================= */
+    const trailCanvas = document.getElementById('trail-canvas');
+    const trailCtx = trailCanvas.getContext('2d');
+    const trailParticles = [];
+    let pointerNormX = 0;
+    let pointerNormY = 0;
+    let pointerActiveDecay = 0;
+
+    function resizeTrailCanvas() {
+      trailCanvas.width = window.innerWidth;
+      trailCanvas.height = window.innerHeight;
+    }
+    resizeTrailCanvas();
+
+    function emitPointerTrail(x, y) {
+      for (let i = 0; i < 3; i++) {
+        trailParticles.push({
+          x: x + (Math.random() - 0.5) * 8,
+          y: y + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: -0.35 - Math.random() * 0.7,
+          size: 1.1 + Math.random() * 2.1,
+          alpha: 0.9,
+          decay: 0.024 + Math.random() * 0.02,
+          color: Math.random() < 0.6 ? '#f7d08a' : '#f4b8b0'
+        });
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!experienceStarted) return;
+      pointerNormX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      pointerNormY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      pointerActiveDecay = 1.0;
+      emitPointerTrail(e.clientX, e.clientY);
+    });
+
+    /* =========================================================================
+       16-SECOND CINEMATIC CHOREOGRAPHY + DEFAULT REEL MODE
+       ========================================================================= */
+    let experienceStarted = false;
+    let sequenceStartTime = 0;
+    let isCameraChoreoActive = true;
+    let currentBloomProgress = 0;
+    let bloomTargetReached = false;
+    let bloomShimmerPlayed = false;
+    let isReelMode = true;
+    let activeFocusTarget = null;
+    let activeFocusCamPos = null;
+    let activeFocusTimer = 0;
+
+    const hudEl = document.getElementById('hud');
+    const counterEl = document.getElementById('hud-counter');
+    const gestureHintEl = document.getElementById('gesture-hint');
+
+    function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function setRoseBloom(progress) {
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        const delay = (1 - p.t) * 0.34;
+        const localP = THREE.MathUtils.clamp((progress - delay) / (1 - delay), 0, 1);
+        const eased = easeInOutCubic(localP);
+        p.pivot.rotation.x = THREE.MathUtils.lerp(p.closedTilt, p.openTilt, eased);
+        p.pivot.rotation.z = p.rollJitter * eased;
+      }
+      sepals.forEach((s) => {
+        s.rotation.x = THREE.MathUtils.lerp(1.38, 1.88, easeOutCubic(progress));
+      });
+    }
+
+    function getHeroMacroPose() {
+      heroPetal.mesh.updateWorldMatrix(true, false);
+      const surf = evalPetalSurface(heroPetal.params, 0.0, 0.68);
+      const localCenter = surf.clone();
+      const localUpperCam = new THREE.Vector3(surf.x, surf.y + 0.16, surf.z - 1.35);
+      const worldCenter = localCenter.applyMatrix4(heroPetal.mesh.matrixWorld);
+      const worldOutward = localUpperCam.applyMatrix4(heroPetal.mesh.matrixWorld);
+      const dir = worldOutward.sub(worldCenter).normalize();
+      const { distScale } = getResponsiveCameraParams();
+      const camPos = worldCenter.clone().addScaledVector(dir, 1.28 * Math.min(1.16, distScale));
+      return { target: worldCenter, camPos };
+    }
+
+    function startCinematicSequence() {
+      sequenceStartTime = performance.now() * 0.001;
+      isCameraChoreoActive = true;
+      currentBloomProgress = 0;
+      bloomTargetReached = false;
+      bloomShimmerPlayed = false;
+      controls.enabled = false;
+      controls.autoRotate = false;
+      activeFocusTarget = null;
+      roseRoot.scale.setScalar(0.01);
+      setRoseBloom(0);
+      counterEl.textContent = '0';
+      gestureHintEl.classList.remove('visible');
+    }
+
+    function handControlToUser() {
+      if (!experienceStarted || !isCameraChoreoActive) return;
+      const elapsed = performance.now() * 0.001 - sequenceStartTime;
+      if (elapsed >= 4.0) {
+        isCameraChoreoActive = false;
+        controls.enabled = true;
+        controls.autoRotate = false;
+        vortexPoints.visible = false;
+        roseRoot.scale.setScalar(1.0);
+        counterEl.textContent = '25,000';
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerdown', handControlToUser);
+    renderer.domElement.addEventListener('wheel', handControlToUser, { passive: true });
+
+    /* =========================================================================
+       1. ENTRY SCREEN: STARDUST, "HEART NAKHRE" & HOLD UNLOCK
+       ========================================================================= */
+    const entryScreen = document.getElementById('entry-screen');
+    const holdBtn = document.getElementById('heart-hold-btn');
+    const holdRing = document.getElementById('hold-ring-progress');
+    const holdPctEl = document.getElementById('hold-pct');
+    const entrySubtitle = document.getElementById('entry-subtitle');
+    const entryMicroHint = document.getElementById('entry-micro-hint');
+    const fxCanvas = document.getElementById('entry-fx-canvas');
+    const fxCtx = fxCanvas.getContext('2d');
+
+    const RING_CIRCUMFERENCE = 439.82;
+    const HOLD_DURATION_MS = 1200;
+
+    let nakhreCount = 0;
+    let stage = 'A';
+    let meltTimer = null;
+    let holdStart = null;
+    let holdRaf = null;
+    let rewindRaf = null;
+    let holdRatio = 0;
+    let unlocked = false;
+    let entryActive = true;
+
+    const entryAmbientDust = [];
+    const entryBurstParticles = [];
+
+    function resizeFxCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    resizeFxCanvas();
+
+    for (let i = 0; i < 65; i++) {
+      entryAmbientDust.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: -0.15 - Math.random() * 0.35,
+        size: 0.9 + Math.random() * 1.9,
+        phase: Math.random() * Math.PI * 2,
+        color: Math.random() < 0.55 ? '#f7d08a' : '#f4b8b0'
+      });
+    }
+
+    function spawnEntrySparkles(cx, cy, count = 26, bigUnlock = false) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const speed = bigUnlock ? (2.0 + Math.random() * 12.0) : (1.2 + Math.random() * 4.8);
+        entryBurstParticles.push({
+          x: cx + (Math.random() - 0.5) * 18,
+          y: cy + (Math.random() - 0.5) * 18,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed - (bigUnlock ? 0.5 : 0.9),
+          size: bigUnlock ? (1.4 + Math.random() * 2.8) : (1.2 + Math.random() * 2.2),
+          alpha: 1,
+          decay: bigUnlock ? (0.011 + Math.random() * 0.015) : (0.025 + Math.random() * 0.02),
+          color: Math.random() < 0.55 ? '#f7d08a' : '#ffb8c6'
+        });
+      }
+    }
+
+    function animateEntryFx(t) {
+      if (!entryActive && entryBurstParticles.length === 0) {
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        return;
+      }
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+      if (entryActive) {
+        for (const d of entryAmbientDust) {
+          d.x += d.vx;
+          d.y += d.vy;
+          if (d.y < -10) d.y = fxCanvas.height + 10;
+          if (d.x < -10) d.x = fxCanvas.width + 10;
+          if (d.x > fxCanvas.width + 10) d.x = -10;
+
+          const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 0.002 + d.phase));
+          fxCtx.globalAlpha = tw;
+          fxCtx.fillStyle = d.color;
+          fxCtx.beginPath();
+          fxCtx.arc(d.x, d.y, d.size, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+      }
+
+      for (let i = entryBurstParticles.length - 1; i >= 0; i--) {
+        const p = entryBurstParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.975;
+        p.vy *= 0.975;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          entryBurstParticles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = p.alpha;
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+      requestAnimationFrame(animateEntryFx);
+    }
+    requestAnimationFrame(animateEntryFx);
+
+    function setSubtitleSmooth(text, hintText = '') {
+      entrySubtitle.classList.add('swap');
+      setTimeout(() => {
+        entrySubtitle.textContent = text;
+        entrySubtitle.classList.remove('swap');
+      }, 200);
+      entryMicroHint.textContent = hintText;
+    }
+
+    function computeSafeDodgeOffset() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const btnHalf = 79;
+      const padX = 24;
+      const padTop = 135;
+      const padBottom = 145;
+
+      const maxDx = Math.max(20, vw * 0.5 - btnHalf - padX);
+      const maxDyUp = Math.max(18, vh * 0.5 - btnHalf - padTop);
+      const maxDyDown = Math.max(18, vh * 0.5 - btnHalf - padBottom);
+
+      const signX = Math.random() < 0.5 ? -1 : 1;
+      const signY = Math.random() < 0.5 ? -1 : 1;
+      const dx = signX * (maxDx * (0.45 + Math.random() * 0.52));
+      const dyLimit = signY < 0 ? maxDyUp : maxDyDown;
+      const dy = signY * (dyLimit * (0.38 + Math.random() * 0.58));
+      return { dx, dy };
+    }
+
+    function enterStageBMelt() {
+      if (stage === 'B') return;
+      stage = 'B';
+      clearTimeout(meltTimer);
+      holdBtn.style.transform = 'translate3d(0px, 0px, 0px)';
+      holdBtn.classList.add('stage-b');
+      audio.playMeltChime();
+      if (navigator.vibrate) navigator.vibrate(40);
+      setSubtitleSmooth('Okay okay, maan gaya! ❤️ Ab dil tham ke hold karo', 'Press & hold for 1.2s');
+    }
+
+    function handleNakhreDodge() {
+      nakhreCount++;
+      const rect = holdBtn.getBoundingClientRect();
+      spawnEntrySparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 26, false);
+      audio.playPlayfulChime(nakhreCount);
+      if (navigator.vibrate) navigator.vibrate(30);
+
+      holdBtn.classList.remove('dodging');
+      void holdBtn.offsetWidth;
+      holdBtn.classList.add('dodging');
+
+      const { dx, dy } = computeSafeDodgeOffset();
+      holdBtn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+
+      if (nakhreCount === 1) {
+        setSubtitleSmooth('Aise kaise? Pehle pakad ke dikhao 😜', 'Try catching it!');
+      } else if (nakhreCount === 2) {
+        setSubtitleSmooth('Uff, itni jaldi? Thoda aur pyar se try karo, Gunnu 🥺', 'Almost had it!');
+      } else if (nakhreCount === 3) {
+        setSubtitleSmooth('Hehe, ek last baar pakka... ab pakad ke dikhao! 💗', 'One last catch…');
+        meltTimer = setTimeout(enterStageBMelt, 1450);
+      } else {
+        enterStageBMelt();
+      }
+    }
+
+    function completeUnlock() {
+      if (unlocked) return;
+      unlocked = true;
+      cancelAnimationFrame(holdRaf);
+      cancelAnimationFrame(rewindRaf);
+      holdRatio = 1;
+      holdRing.style.strokeDashoffset = '0';
+      holdPctEl.textContent = '100%';
+
+      if (navigator.vibrate) navigator.vibrate([80, 120, 80]);
+      audio.playHeartbeat(0.9);
+
+      const rect = holdBtn.getBoundingClientRect();
+      spawnEntrySparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 340, true);
+
+      entryActive = false;
+      entryScreen.classList.add('fading');
+      container.classList.add('visible');
+      hudEl.classList.add('visible');
+
+      setTimeout(() => {
+        entryScreen.style.display = 'none';
+      }, 920);
+
+      experienceStarted = true;
+      setReelMode(true, false);
+      startCinematicSequence();
+    }
+
+    let lastHoldHapticBucket = 0;
+
+    function updateHoldProgress() {
+      if (!holdStart || unlocked) return;
+      const elapsed = performance.now() - holdStart;
+      holdRatio = Math.min(1, elapsed / HOLD_DURATION_MS);
+      holdRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - holdRatio));
+      holdPctEl.textContent = `${Math.round(holdRatio * 100)}%`;
+
+      const bucket = Math.floor(holdRatio * 3);
+      if (bucket > lastHoldHapticBucket && bucket < 3) {
+        lastHoldHapticBucket = bucket;
+        if (navigator.vibrate) navigator.vibrate([60, 100, 60]);
+      }
+
+      if (holdRatio >= 1) {
+        completeUnlock();
+      } else {
+        holdRaf = requestAnimationFrame(updateHoldProgress);
+      }
+    }
+
+    function rewindHoldRing() {
+      if (holdStart || unlocked || holdRatio <= 0) return;
+      holdRatio = Math.max(0, holdRatio - 0.065);
+      holdRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - holdRatio));
+      holdPctEl.textContent = `${Math.round(holdRatio * 100)}%`;
+      if (holdRatio > 0) {
+        rewindRaf = requestAnimationFrame(rewindHoldRing);
+      }
+    }
+
+    holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    entryScreen.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    holdBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (unlocked) return;
+
+      if (stage === 'A') {
+        handleNakhreDodge();
+        return;
+      }
+
+      cancelAnimationFrame(rewindRaf);
+      audio.ensureContext();
+      holdStart = performance.now() - holdRatio * HOLD_DURATION_MS;
+      lastHoldHapticBucket = 0;
+      holdBtn.classList.add('holding');
+      if (navigator.vibrate) navigator.vibrate([60, 100, 60]);
+      holdRaf = requestAnimationFrame(updateHoldProgress);
+    });
+
+    function releaseHold() {
+      if (unlocked || stage !== 'B' || !holdStart) return;
+      holdStart = null;
+      holdBtn.classList.remove('holding');
+      cancelAnimationFrame(holdRaf);
+
+      if (holdRatio < 1) {
+        setSubtitleSmooth('Thoda aur hold karo na, Gunnu... 💓', 'Keep holding until 100%');
+        rewindRaf = requestAnimationFrame(rewindHoldRing);
+      }
+    }
+
+    window.addEventListener('pointerup', releaseHold);
+    window.addEventListener('pointercancel', releaseHold);
+
+    /* =========================================================================
+       INTERACTIVE CONTROLS: DEW DROPS, DOUBLE-TAP HEARTS, REASONS DECK, WISH, LETTER
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    const noteCardEl = document.getElementById('love-note-card');
+    const noteBadgeEl = document.getElementById('note-badge');
+    const noteTextEl = document.getElementById('note-text');
+    const noteCloseBtn = document.getElementById('note-close-btn');
+
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastTapTime = 0;
+
+    function triggerHeartbeatWave() {
+      sharedShaderUniforms.uPulseProgress.value = 0.0;
+      audio.playHeartbeat(0.95);
+      audio.playDewChime();
+      spawnFloatingHearts(14);
+      if (navigator.vibrate) navigator.vibrate([70, 90, 70]);
+    }
+
+    function openDewNote(dropMesh) {
+      const idx = dropMesh.userData.noteIndex;
+      dropMesh.userData.pulseAge = 0;
+      noteBadgeEl.textContent = `Dew Drop ${idx + 1} of ${LOVE_NOTES.length}`;
+      noteTextEl.textContent = `"${LOVE_NOTES[idx]}"`;
+      noteCardEl.classList.add('open');
+
+      audio.playDewChime();
+      if (navigator.vibrate) navigator.vibrate(35);
+
+      if (!isCameraChoreoActive) {
+        const worldPos = new THREE.Vector3();
+        dropMesh.getWorldPosition(worldPos);
+        const dirToCam = camera.position.clone().sub(worldPos).normalize();
+        activeFocusTarget = worldPos.clone();
+        activeFocusCamPos = worldPos.clone().addScaledVector(dirToCam, 2.2);
+        activeFocusTimer = 1.8;
+      }
+    }
+
+    noteCloseBtn.addEventListener('click', () => {
+      noteCardEl.classList.remove('open');
+      activeFocusTarget = new THREE.Vector3(0, 0.65, 0);
+      activeFocusCamPos = null;
+      activeFocusTimer = 1.0;
+    });
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!experienceStarted) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 10) return;
+
+      const now = performance.now();
+      if (now - lastTapTime < 310) {
+        triggerHeartbeatWave();
+        lastTapTime = 0;
+        return;
+      }
+      lastTapTime = now;
+
+      pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(dewDrops, false);
+      if (hits.length > 0) {
+        openDewNote(hits[0].object);
+      }
+    });
+
+    // Audio Toggle
+    const audioBtn = document.getElementById('audio-btn');
+    const audioIcon = document.getElementById('audio-icon');
+    audioBtn.addEventListener('click', () => {
+      const muted = audio.toggleMute();
+      audioIcon.textContent = muted ? '🔇' : '🔊';
+      audioBtn.title = muted ? 'Unmute Sound' : 'Mute Sound';
+    });
+
+    // Reel Mode <-> Gift Mode Toggle + Replay
+    const modeBtn = document.getElementById('mode-btn');
+    const modeIcon = document.getElementById('mode-icon');
+    const replayBtn = document.getElementById('replay-btn');
+
+    function setReelMode(enabled, restartSequence = false) {
+      isReelMode = enabled;
+      document.body.classList.toggle('reel-mode', isReelMode);
+      modeIcon.textContent = isReelMode ? '✨' : '🎬';
+      modeBtn.title = isReelMode ? 'Open Gift Controls' : 'Hide HUD (Reel Mode)';
+      modeBtn.classList.toggle('subtle-reel', isReelMode);
+      audioBtn.classList.toggle('subtle-reel', isReelMode);
+      if (isReelMode) {
+        noteCardEl.classList.remove('open');
+        reasonsModal.classList.remove('open');
+        letterModal.classList.remove('open');
+      }
+      if (restartSequence) {
+        startCinematicSequence();
+      }
+    }
+
+    modeBtn.addEventListener('click', () => setReelMode(!isReelMode, false));
+    replayBtn.addEventListener('click', () => setReelMode(true, true));
+
+    // "✨ Make a Wish" button + toast
+    const wishToastEl = document.getElementById('wish-toast');
+    let wishToastTimer = null;
+    document.getElementById('wish-btn').addEventListener('click', () => {
+      audio.playWishSparkle();
+      if (navigator.vibrate) navigator.vibrate(45);
+      spawnFloatingPetals(6);
+
+      wishToastEl.textContent = 'Jo bhi maanga hai, sab poora ho, Gunnu ✨';
+      wishToastEl.classList.add('visible');
+      clearTimeout(wishToastTimer);
+      wishToastTimer = setTimeout(() => wishToastEl.classList.remove('visible'), 4200);
+    });
+
+    // "🤍 Why I Love You" Interactive Card Deck
+    const reasonsModal = document.getElementById('reasons-modal');
+    const reasonCard = document.getElementById('reason-card');
+    const reasonCountEl = document.getElementById('reason-count');
+    const reasonTextEl = document.getElementById('reason-text');
+    let reasonIdx = 0;
+
+    function renderReasonCard() {
+      reasonCountEl.textContent = `Reason ${reasonIdx + 1} of ${WHY_I_LOVE_YOU.length}`;
+      reasonTextEl.textContent = `"${WHY_I_LOVE_YOU[reasonIdx]}"`;
+    }
+
+    function flipToNextReason() {
+      reasonCard.classList.add('flipping');
+      audio.playDewChime();
+      spawnFloatingPetals(1);
+      if (navigator.vibrate) navigator.vibrate(25);
+      setTimeout(() => {
+        reasonIdx = (reasonIdx + 1) % WHY_I_LOVE_YOU.length;
+        renderReasonCard();
+        reasonCard.classList.remove('flipping');
+      }, 200);
+    }
+
+    document.getElementById('reasons-btn').addEventListener('click', () => {
+      renderReasonCard();
+      reasonsModal.classList.add('open');
+      audio.playDewChime();
+    });
+    reasonCard.addEventListener('click', flipToNextReason);
+    reasonCard.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        flipToNextReason();
+      }
+    });
+    document.getElementById('reasons-close-btn').addEventListener('click', () => {
+      reasonsModal.classList.remove('open');
+    });
+    reasonsModal.addEventListener('click', (e) => {
+      if (e.target === reasonsModal) reasonsModal.classList.remove('open');
+    });
+
+    // Secret Love Letter Modal
+    const letterModal = document.getElementById('letter-modal');
+    document.getElementById('letter-btn').addEventListener('click', () => {
+      letterModal.classList.add('open');
+      audio.playDewChime();
+    });
+    document.getElementById('letter-close-x').addEventListener('click', () => {
+      letterModal.classList.remove('open');
+    });
+    letterModal.addEventListener('click', (e) => {
+      if (e.target === letterModal) letterModal.classList.remove('open');
+    });
+
+    /* =========================================================================
+       MAIN 60 FPS RENDER & ANIMATION LOOP
+       ========================================================================= */
+    const clock = new THREE.Clock();
+
+    function computeLubDub(timeSec) {
+      const phase = (timeSec % 1.45) / 1.45;
+      const lub = Math.exp(-Math.pow((phase - 0.12) / 0.045, 2));
+      const dub = 0.72 * Math.exp(-Math.pow((phase - 0.27) / 0.052, 2));
+      return lub + dub;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const nowSec = performance.now() * 0.001;
+
+      sharedShaderUniforms.uTime.value = nowSec;
+      const beat = computeLubDub(nowSec);
+      sharedShaderUniforms.uHeartbeat.value = beat;
+
+      coreGroup.lookAt(camera.position);
+      coreGroup.scale.setScalar(1.0 + beat * 0.14);
+      coreLight.intensity = 2.4 + beat * 2.1;
+      coreOrbMat.opacity = 0.3 + beat * 0.24;
+
+      // Dew drop tap pulse
+      for (const drop of dewDrops) {
+        if (drop.userData.pulseAge < 1.2) {
+          drop.userData.pulseAge += dt;
+          const p = drop.userData.pulseAge / 1.2;
+          drop.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.55);
+          drop.material.emissiveIntensity = 0.42 + Math.sin(p * Math.PI) * 1.4;
+        } else {
+          drop.scale.setScalar(1);
+          drop.material.emissiveIntensity = 0.42;
+        }
+      }
+
+      if (sharedShaderUniforms.uPulseProgress.value >= 0) {
+        sharedShaderUniforms.uPulseProgress.value += dt * 0.92;
+        if (sharedShaderUniforms.uPulseProgress.value > 1.35) {
+          sharedShaderUniforms.uPulseProgress.value = -1.0;
+        }
+      }
+
+      // Natural night breeze + subtle lean toward pointer/touch
+      pointerActiveDecay = Math.max(0, pointerActiveDecay - dt * 0.45);
+      const breezeY = Math.sin(nowSec * 0.42) * 0.045;
+      const breezeX = Math.sin(nowSec * 0.31) * 0.022;
+      const targetLeanX = breezeX + pointerNormY * 0.065 * pointerActiveDecay;
+      const targetLeanZ = Math.cos(nowSec * 0.27) * 0.018 - pointerNormX * 0.065 * pointerActiveDecay;
+      roseRoot.rotation.y = THREE.MathUtils.lerp(roseRoot.rotation.y, breezeY + pointerNormX * 0.08 * pointerActiveDecay, 0.05);
+      roseRoot.rotation.x = THREE.MathUtils.lerp(roseRoot.rotation.x, targetLeanX, 0.05);
+      roseRoot.rotation.z = THREE.MathUtils.lerp(roseRoot.rotation.z, targetLeanZ, 0.05);
+
+      atmosphereGroup.rotation.y = nowSec * 0.012;
+
+      // Golden stardust pointer trail
+      if (trailParticles.length > 0) {
+        trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+        for (let i = trailParticles.length - 1; i >= 0; i--) {
+          const tp = trailParticles[i];
+          tp.x += tp.vx;
+          tp.y += tp.vy;
+          tp.alpha -= tp.decay;
+          if (tp.alpha <= 0) {
+            trailParticles.splice(i, 1);
+            continue;
+          }
+          trailCtx.globalAlpha = tp.alpha;
+          trailCtx.fillStyle = tp.color;
+          trailCtx.beginPath();
+          trailCtx.arc(tp.x, tp.y, tp.size, 0, Math.PI * 2);
+          trailCtx.fill();
+        }
+        trailCtx.globalAlpha = 1;
+      } else {
+        trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+      }
+
+      // InstancedMesh fireflies
+      for (let i = 0; i < FIREFLY_COUNT; i++) {
+        const f = fireflyData[i];
+        const a = f.angle + nowSec * f.speed * 0.22;
+        const y = f.baseY + Math.sin(nowSec * f.bobSpeed + f.phase) * 0.45 + ((nowSec * 0.12 + f.phase) % 2.5) * 0.18;
+        dummyObj.position.set(Math.cos(a) * f.baseR, y, Math.sin(a) * f.baseR);
+        dummyObj.scale.setScalar(f.scale * (0.55 + 0.45 * Math.sin(nowSec * 2.2 + f.phase)));
+        dummyObj.updateMatrix();
+        fireflyInstanced.setMatrixAt(i, dummyObj.matrix);
+      }
+      fireflyInstanced.instanceMatrix.needsUpdate = true;
+
+      // Floating wish/reason petals
+      for (let i = wishPetals.length - 1; i >= 0; i--) {
+        const wp = wishPetals[i];
+        wp.age += dt;
+        const life = wp.age / wp.maxAge;
+        wp.swirlAngle += dt * wp.swirlSpeed;
+        wp.mesh.position.y += wp.vy * dt;
+        wp.mesh.position.x += Math.cos(wp.swirlAngle) * 0.45 * dt;
+        wp.mesh.position.z += Math.sin(wp.swirlAngle) * 0.45 * dt;
+        wp.mesh.rotation.x += wp.spinX * dt;
+        wp.mesh.rotation.y += wp.spinY * dt;
+        wp.mat.opacity = 0.92 * (1 - Math.pow(life, 2.2));
+        if (wp.age >= wp.maxAge) {
+          scene.remove(wp.mesh);
+          wp.mat.dispose();
+          wishPetals.splice(i, 1);
+        }
+      }
+
+      // Double-tap floating mini hearts
+      for (let i = floatingHearts.length - 1; i >= 0; i--) {
+        const fh = floatingHearts[i];
+        fh.age += dt;
+        const life = fh.age / fh.maxAge;
+        fh.sprite.position.y += fh.vy * dt;
+        fh.sprite.position.x += Math.sin(fh.age * 2.2 + fh.driftAngle) * fh.driftAmp * dt;
+        fh.mat.opacity = 0.95 * (1 - Math.pow(life, 1.8));
+        if (fh.age >= fh.maxAge) {
+          scene.remove(fh.sprite);
+          fh.mat.dispose();
+          floatingHearts.splice(i, 1);
+        }
+      }
+
+      if (experienceStarted) {
+        const elapsed = nowSec - sequenceStartTime;
+        const { distScale } = getResponsiveCameraParams();
+
+        if (!bloomTargetReached) {
+          if (elapsed <= 4.0) {
+            currentBloomProgress = 0;
+          } else if (elapsed <= 9.0) {
+            if (!bloomShimmerPlayed) {
+              bloomShimmerPlayed = true;
+              audio.playBloomShimmer();
+            }
+            currentBloomProgress = (elapsed - 4.0) / 5.0;
+          } else {
+            currentBloomProgress = 1.0;
+            bloomTargetReached = true;
+          }
+          setRoseBloom(currentBloomProgress);
+        }
+
+        if (isCameraChoreoActive) {
+          if (elapsed <= 4.0) {
+            const p1 = elapsed / 4.0;
+            const easedP1 = easeInOutCubic(p1);
+            counterEl.textContent = Math.round(25000 * easeOutCubic(p1)).toLocaleString();
+
+            const posArr = vortexGeo.attributes.position.array;
+            for (let i = 0; i < VORTEX_COUNT; i++) {
+              const m = vortexMeta[i];
+              const curR = THREE.MathUtils.lerp(m.startR, 0.25, easedP1);
+              const curAng = m.startAngle + easedP1 * m.spinSpeed * Math.PI * 1.4;
+              posArr[i * 3] = THREE.MathUtils.lerp(Math.cos(curAng) * curR, m.targetX, Math.pow(easedP1, 2.2));
+              posArr[i * 3 + 1] = THREE.MathUtils.lerp(m.startY, m.targetY, easedP1);
+              posArr[i * 3 + 2] = THREE.MathUtils.lerp(Math.sin(curAng) * curR, m.targetZ, Math.pow(easedP1, 2.2));
+            }
+            vortexGeo.attributes.position.needsUpdate = true;
+            vortexPoints.visible = true;
+            vortexMat.opacity = p1 < 0.8 ? 0.95 : 0.95 * (1 - (p1 - 0.8) / 0.2);
+
+            const roseAppear = THREE.MathUtils.clamp((p1 - 0.35) / 0.65, 0, 1);
+            roseRoot.scale.setScalar(0.05 + 0.95 * easeOutCubic(roseAppear));
+
+            camera.position.set(
+              Math.sin(p1 * 1.1) * 4.2 * distScale,
+              THREE.MathUtils.lerp(5.2, 2.4, easedP1) * Math.min(1.22, distScale),
+              THREE.MathUtils.lerp(11.5, 6.2, easedP1) * distScale
+            );
+            controls.target.set(0, 0.65, 0);
+            camera.lookAt(controls.target);
+
+          } else if (elapsed <= 9.0) {
+            counterEl.textContent = '25,000';
+            vortexPoints.visible = false;
+            roseRoot.scale.setScalar(1.0);
+
+            const p2 = (elapsed - 4.0) / 5.0;
+            const orbitAngle = 0.72 + p2 * 1.25;
+            const dist = THREE.MathUtils.lerp(6.2, 4.45, easeInOutCubic(p2)) * distScale;
+            camera.position.set(
+              Math.sin(orbitAngle) * dist,
+              THREE.MathUtils.lerp(2.4, 2.15, p2) * Math.min(1.2, distScale),
+              Math.cos(orbitAngle) * dist
+            );
+            controls.target.set(0, 0.72, 0);
+            camera.lookAt(controls.target);
+
+          } else if (elapsed <= 16.0) {
+            const { target: macroTarget, camPos: macroCamPos } = getHeroMacroPose();
+            const preMacroCam = new THREE.Vector3(Math.sin(1.97) * 4.45 * distScale, 2.15 * Math.min(1.2, distScale), Math.cos(1.97) * 4.45 * distScale);
+            const preMacroTarget = new THREE.Vector3(0, 0.72, 0);
+            const endOrbitCam = new THREE.Vector3(0.4 * distScale, 2.55 * Math.min(1.2, distScale), 5.25 * distScale);
+
+            if (elapsed <= 12.6) {
+              const pIn = easeInOutCubic(Math.min(1, (elapsed - 9.0) / 2.2));
+              camera.position.lerpVectors(preMacroCam, macroCamPos, pIn);
+              controls.target.lerpVectors(preMacroTarget, macroTarget, pIn);
+              camera.lookAt(controls.target);
+            } else {
+              const pOut = easeInOutCubic((elapsed - 12.6) / 3.4);
+              camera.position.lerpVectors(macroCamPos, endOrbitCam, pOut);
+              controls.target.lerpVectors(macroTarget, preMacroTarget, pOut);
+              camera.lookAt(controls.target);
+            }
+
+          } else {
+            isCameraChoreoActive = false;
+            controls.enabled = true;
+            controls.autoRotate = true;
+            if (!isReelMode) {
+              gestureHintEl.classList.add('visible');
+              setTimeout(() => gestureHintEl.classList.remove('visible'), 6500);
+            }
+          }
+        } else {
+          if (activeFocusTimer > 0 && activeFocusTarget) {
+            activeFocusTimer -= dt;
+            controls.target.lerp(activeFocusTarget, 0.08);
+            if (activeFocusCamPos) {
+              camera.position.lerp(activeFocusCamPos, 0.06);
+            }
+          }
+          controls.update();
+        }
+      }
+
+      composer.render();
+    }
+
+    animate();
+
+    /* =========================================================================
+       STRICT RESPONSIVE RESIZE HANDLER
+       ========================================================================= */
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const { aspect, fov, distScale } = getResponsiveCameraParams();
+
+      camera.aspect = aspect;
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      controls.maxDistance = 18.0 * distScale;
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
+      resizeFxCanvas();
+      resizeTrailCanvas();
+
+      if (stage === 'A' && nakhreCount > 0) {
+        const { dx, dy } = computeSafeDodgeOffset();
+        holdBtn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px)`;
+      }
+    });
+  </script>
+</body>
+</html>
